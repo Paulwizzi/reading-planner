@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Planner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1e9;color:#222e29;font-family:system-ui,sans-serif}main{max-width:900px;margin:auto;padding:48px 22px 100px}.eyebrow{font-size:.75rem;letter-spacing:.17em;font-weight:700;color:#446954}h1{font-family:Georgia,serif;font-size:clamp(2.6rem,7vw,4.7rem);font-weight:500;line-height:1.05;margin:12px 0}p{line-height:1.55}.intro{max-width:580px;color:#46574c}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:30px}.card{background:#fffdf8;border:1px solid #d7d9ce;border-radius:18px;padding:24px}h2{font-family:Georgia,serif;font-weight:500;margin:0 0 18px;font-size:1.7rem}label{display:block;font-weight:600;margin:14px 0 6px}input{width:100%;padding:11px;border:1px solid #a9b5a8;border-radius:8px;background:white;font:inherit;color:inherit}button{margin-top:18px;background:#28543c;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #b27a34;outline-offset:2px}.result{font-size:2.2rem;font-weight:650;color:#28543c;margin:8px 0}.muted{color:#526256;font-size:.9rem}.bar{height:9px;background:#dfe7dc;border-radius:10px;overflow:hidden}.fill{height:100%;background:#4c7956;width:0;transition:width .2s}footer{margin-top:26px}.chat{margin-top:20px}@media(max-width:640px){.grid{grid-template-columns:1fr}main{padding-top:28px}}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">READING TOOLS</div>
+<h1>Reading Planner</h1>
+<p class="intro">Turn a book into a manageable daily reading plan. Adjust your pace and see how long your schedule will take.</p>
+<div class="grid">
+<section class="card">
+<h2>Your book</h2>
+<form id="planner">
+<label for="pages">Total pages</label><input id="pages" type="number" min="1" max="100000" value="320" required>
+<label for="done">Pages already read</label><input id="done" type="number" min="0" max="100000" value="40" required>
+<label for="minutes">Minutes per day</label><input id="minutes" type="number" min="1" max="1440" value="25" required>
+<label for="pace">Pages per minute</label><input id="pace" type="number" min="0.1" max="20" step="0.1" value="0.8" required>
+<button type="submit">Update plan</button>
+</form>
+</section>
+<section class="card" aria-live="polite">
+<h2>Your schedule</h2>
+<div class="muted">Estimated days remaining</div>
+<div class="result" id="days">14 days</div>
+<p id="detail"></p>
+<div class="bar" role="progressbar" aria-label="Book progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="13" id="progress"><div class="fill" id="fill"></div></div>
+<p class="muted" id="status"></p>
+</section>
+</div>
+<section class="card chat">
+<h2>Ask about reading habits</h2>
+<p class="muted">AI Connect is optional. Add your TensorPass site key as described in the README to enable the chat.</p>
+<div id="chat-slot"></div>
+</section>
+<footer class="muted">Estimates assume a consistent daily pace.</footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+function calculatePlan(total, read, minutes, pace) {
+  if (![total,read,minutes,pace].every(Number.isFinite) || total < 1 || read < 0 || read > total || minutes <= 0 || pace <= 0) return null;
+  const remaining = total-read;
+  return {remaining, days:Math.ceil(remaining/(minutes*pace)), percent:Math.round(read/total*100), daily:minutes*pace};
+}
+function renderPlan() {
+  const plan = calculatePlan(...['pages','done','minutes','pace'].map(id=>Number(el(id).value)));
+  if(!plan){el('days').textContent='Check inputs';el('detail').textContent='Pages read must not exceed total pages.';el('status').textContent='';el('fill').style.width='0%';el('progress').setAttribute('aria-valuenow','0');return;}
+  el('days').textContent=plan.days+' '+(plan.days===1?'day':'days');
+  el('detail').textContent=plan.remaining+' pages left at approximately '+Number(plan.daily.toFixed(1))+' pages per day.';
+  el('fill').style.width=plan.percent+'%';
+  el('progress').setAttribute('aria-valuenow',String(plan.percent));
+  el('status').textContent=plan.percent+'% complete';
+}
+el('planner').addEventListener('submit',event=>{event.preventDefault();renderPlan();});
+renderPlan();
+// Set this to your public TensorPass site key to enable the optional widget.
+const siteKey = '';
+if(siteKey){
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1/dist/aiconnect-elements.js';
+  script.dataset.siteKey=siteKey;
+  script.defer=true;
+  const chat=document.createElement('aiconnect-chat');
+  chat.setAttribute('variant','popup');
+  chat.setAttribute('system','You help visitors develop practical reading habits. Keep answers concise.');
+  el('chat-slot').append(chat);
+  document.head.append(script);
+}
+</script>
+</body>
+</html>
