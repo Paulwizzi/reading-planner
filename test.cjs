@@ -1,0 +1,16 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(__dirname + '/index.html','utf8');
+const match = html.match(/function calculatePlan\([\s\S]*?\n}\n/);
+assert.ok(match, 'Calculation function exists');
+const context = {};
+vm.runInNewContext(match[0],context);
+const calculate = context.calculatePlan;
+assert.equal(calculate(320,40,25,0.8).days,14);
+assert.equal(calculate(100,100,20,1).days,0);
+assert.equal(calculate(100,101,20,1),null);
+assert.equal(calculate(100,0,0,1),null);
+assert.equal(calculate(100,0,30,1).days,4);
+assert.equal(calculate(100,25,20,1).percent,25);
+console.log('All 6 calculation checks passed.');
